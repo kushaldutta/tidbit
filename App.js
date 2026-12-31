@@ -1,5 +1,6 @@
+import 'react-native-gesture-handler';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
@@ -88,9 +89,10 @@ function ThemedNavigationContainer({ children, navRef }) {
       border: theme.primaryLight,
       notification: theme.primary,
     },
+    fonts: DefaultTheme.fonts,
   };
   return (
-    <NavigationContainer ref={navRef} theme={navTheme}>
+    <NavigationContainer ref={navRef} theme={navTheme} navigationInChildEnabled>
       {children}
     </NavigationContainer>
   );
@@ -807,7 +809,7 @@ export default function App() {
         setShowTidbit(true);
         // Navigate back to Main after showing modal
         setTimeout(() => {
-          navigationRef.current?.navigate('Main');
+          navigationRef.current?.popTo('Main');
         }, 100);
       }
     });

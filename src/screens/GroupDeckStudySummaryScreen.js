@@ -28,7 +28,7 @@ export default function GroupDeckStudySummaryScreen({ route, navigation }) {
 
   const handleBackToGroup = () => {
     if (groupId && classId) {
-      navigation.navigate('Group', { groupId, classId, code, title });
+      navigation.popTo('Group', { groupId, classId, code, title });
       return;
     }
     navigation.goBack();

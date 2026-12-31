@@ -96,7 +96,7 @@ export default function LearnSummaryScreen({ route, navigation }) {
             style={styles.homeBtn}
             // Home is a tab inside the "Main" navigator, so it needs the nested
             // form — a bare navigate('Home') resolves against this stack and fails.
-            onPress={() => navigation.navigate('Main', { screen: 'Home' })}
+            onPress={() => navigation.popTo('Main', { screen: 'Home' })}
             activeOpacity={0.8}
           >
             <Text style={styles.homeBtnText}>← Back to home</Text>

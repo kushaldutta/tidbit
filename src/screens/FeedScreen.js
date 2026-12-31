@@ -636,7 +636,7 @@ export default function FeedScreen({ navigation }) {
                   </Text>
                   <TouchableOpacity
                     style={styles.emptyBtn}
-                    onPress={() => navigation.navigate('Main', { screen: 'Categories' })}
+                    onPress={() => navigation.popTo('Main', { screen: 'Categories' })}
                   >
                     <Text style={styles.emptyBtnText}>Browse classes</Text>
                   </TouchableOpacity>

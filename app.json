@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/tidbit.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "backgroundColor": "#ffffff",
-      "resizeMode": "contain"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -47,20 +42,27 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/tidbit.png",
           "color": "#ffffff",
           "sounds": [],
           "mode": "production"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#ffffff",
+          "resizeMode": "contain",
+          "imageWidth": 200
+        }
+      ],
+      "expo-font"
     ],
-    "notification": {
-      "icon": "./assets/tidbit.png",
-      "color": "#ffffff",
-      "iosDisplayInForeground": true,
-      "androidMode": "default",
-      "androidCollapsedTitle": "#{unread_notifications} new tidbits"
-    },
     "extra": {
       "eas": {
         "projectId": "4337afcf-a02c-4ea8-b202-e3b836db1771"

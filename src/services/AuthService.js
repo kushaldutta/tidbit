@@ -1,7 +1,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import * as QueryParams from 'expo-auth-session/build/QueryParams';
+import { getAuthQueryParams } from '../utils/authQueryParams';
 import { supabase, SUPABASE_CONFIGURED } from '../config/supabase';
 
 const PROVIDERS = {
@@ -83,7 +83,7 @@ class AuthService {
   static async createSessionFromUrl(url) {
     if (!SUPABASE_CONFIGURED || !url) return null;
 
-    const { params, errorCode } = QueryParams.getQueryParams(url);
+    const { params, errorCode } = getAuthQueryParams(url);
     if (errorCode) throw new Error(errorCode);
 
     const accessToken = params.access_token;

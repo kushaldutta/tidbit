@@ -40,11 +40,11 @@ export default function VerifyEmailScreen({ route, navigation }) {
   };
 
   const handleContinueToSignIn = () => {
-    navigation.navigate('Login', { email });
+    navigation.popTo('Login', { email });
   };
 
   const handleUseDifferentEmail = () => {
-    navigation.navigate('SignUp');
+    navigation.popTo('SignUp');
   };
 
   return (

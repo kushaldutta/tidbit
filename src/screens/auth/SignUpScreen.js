@@ -185,7 +185,7 @@ export default function SignUpScreen({ navigation }) {
           </Text>
 
           <TouchableOpacity
-            onPress={() => navigation.navigate('Login')}
+            onPress={() => navigation.popTo('Login')}
             disabled={loading}
             style={styles.footerRow}
           >

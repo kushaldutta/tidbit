@@ -86,8 +86,8 @@ Expo / React Native app  ──┬──►  Supabase (Postgres + Auth + RLS + R
 
 ### Prerequisites
 
-- Node.js 18+ (developed on 24)
-- An Expo dev client build — this app uses native modules (camera, notifications, RevenueCat, Apple auth) and **will not run in Expo Go**
+- Node.js 22.13+ or 24.3+ (developed on 24)
+- Expo Go on SDK 58, or an Expo dev client build. RevenueCat purchases are skipped in Expo Go.
 - A Supabase project
 - Xcode (iOS) or Android Studio (Android)
 
@@ -106,7 +106,7 @@ cp .env.example .env
 Fill in `.env` — see the comments in `.env.example` for what each key is and which ones must never reach the client. Then apply the migrations (below), and:
 
 ```bash
-npx expo start --dev-client --clear
+npx expo start --go --clear
 ```
 
 `--clear` matters after any `.env` change: `EXPO_PUBLIC_*` values are inlined at bundle time and a stale cache will silently keep the old ones.
