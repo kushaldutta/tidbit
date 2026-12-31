@@ -30,7 +30,8 @@ const CATEGORY_EMOJI = {
   econ100a: '📈', econ100b: '📈', econ101: '📈', 'econ-1': '📈', 'physics137a': '⚛️',
   'math128a': '🧮', 'math51': '🧮', 'math52': '🧮', 'math53': '🧮', 'math55': '🧮', 'math104': '🧮', 'math105': '🧮', 'math110': '🧮', 'math113': '🧮',
   'nuc150': '☢️', 'nuc155': '☢️', 'agrs28': '📜', 'mcb102': '🔬',
-  'phys7a': '⚛️', 'phys7b': '⚛️', 'stat134': '📊',
+  'phys7a': '⚛️', 'phys7b': '⚛️', 'physics177': '🧬', 'stat134': '📊',
+  'espm40': '🪲', 'gws14': '🌐', 'slavic50': '📜',
   'eecs16a': '⚡', 'eecs16b': '⚡', 'eecs127': '📐', 'eecs149': '🔌',
   'hist7a': '🦅',
 };

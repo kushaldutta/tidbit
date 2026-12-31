@@ -52,6 +52,10 @@ const FALLBACK_TIDBITS = {
   'data-8': [],
   'data140': [],
   'stat134': [],
+  'espm40': [],
+  'gws14': [],
+  'slavic50': [],
+  'physics177': [],
   'econ-1': [],
   'econ100a': [],
   'econ100b': [],
@@ -816,6 +820,10 @@ class ContentService {
       'agrs28': 'AGRS 28',
       'math128a': 'MATH 128A',
       'physics137a': 'PHYSICS 137A',
+      'physics177': 'PHYSICS 177',
+      'espm40': 'ESPM 40',
+      'gws14': 'GWS 14',
+      'slavic50': 'SLAVIC 50',
       'bio1a': 'BIO 1A',
       'bio1b': 'BIO 1B',
       'chem1a': 'CHEM 1A',
@@ -834,7 +842,15 @@ class ContentService {
       'berkeley-fun-facts': 'Berkeley Fun Facts',
       miscellaneous: 'Miscellaneous',
     };
-    return names[categoryId] || categoryId;
+    if (names[categoryId]) return names[categoryId];
+
+    const classCode = ClassService.codeForCategory(categoryId);
+    if (classCode) return classCode;
+
+    const compact = String(categoryId || '').match(/^([a-z]+)[-_]?(\d+[a-z]*)$/i);
+    if (compact) return `${compact[1].toUpperCase()} ${compact[2].toUpperCase()}`;
+
+    return categoryId;
   }
 
   /**
@@ -943,6 +959,10 @@ class ContentService {
       'agrs28': 'Greek and Roman Myths',
       'math128a': 'Numerical Analysis',
       'physics137a': 'Quantum Mechanics',
+      'physics177': 'Principles of Molecular Biophysics — free energy, folding, motors, and cellular dynamics',
+      'espm40': 'Insects and Human Society — diversity, ecology, and human impacts',
+      'gws14': 'Gender, Sexuality, and Race in Global Political Issues',
+      'slavic50': 'Introduction to Russian/East European/Eurasian Cultures',
       'bio1a': 'General Biology — cells, genetics, and physiology',
       'bio1b': 'General Biology — evolution, ecology, and organismal biology',
       'chem1a': 'General Chemistry — atoms, bonding, gases, and thermochemistry',

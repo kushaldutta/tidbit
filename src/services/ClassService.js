@@ -39,6 +39,7 @@ const CLASS_TO_CATEGORY = {
   'uc-berkeley:phys7a:fa26':      'phys7a',
   'uc-berkeley:phys7b:fa26':      'phys7b',
   'uc-berkeley:physics137a:fa26': 'physics137a',
+  'uc-berkeley:physics177:fa26':  'physics177',
   'uc-berkeley:nuc150:fa26':      'nuc150',
   'uc-berkeley:nuc155:fa26':      'nuc155',
   'uc-berkeley:stat134:fa26':     'stat134',
@@ -63,6 +64,9 @@ const CLASS_TO_CATEGORY = {
   'uc-berkeley:eps7:fa26':        'eps7',
   'uc-berkeley:math185:fa26':     'math185',
   'uc-berkeley:ugba101a:fa26':    'ugba101a',
+  'uc-berkeley:espm40:fa26':      'espm40',
+  'uc-berkeley:gws14:fa26':       'gws14',
+  'uc-berkeley:slavic50:fa26':    'slavic50',
   ...AP_CLASS_TO_CATEGORY,
 };
 
@@ -134,6 +138,7 @@ const FALLBACK_CLASSES = {
     { id: 'uc-berkeley:phys8a:fa26',   code: 'PHYS 8A',    title: 'Introductory Physics I',                            subject: 'Physics' },
     { id: 'uc-berkeley:phys8b:fa26',   code: 'PHYS 8B',    title: 'Introductory Physics II',                           subject: 'Physics' },
     { id: 'uc-berkeley:physics137a:fa26', code: 'PHYSICS 137A', title: 'Quantum Mechanics',                            subject: 'Physics' },
+    { id: 'uc-berkeley:physics177:fa26', code: 'PHYSICS 177', title: 'Principles of Molecular Biophysics',              subject: 'Physics' },
     { id: 'uc-berkeley:nuc150:fa26',    code: 'NUCENG 150', title: 'Introduction to Nuclear Reactor Theory',            subject: 'Nuclear Engineering' },
     { id: 'uc-berkeley:nuc155:fa26',    code: 'NUCENG 155', title: 'Introduction to Numerical Simulations in Radiation Transport', subject: 'Nuclear Engineering' },
     { id: 'uc-berkeley:agrs28:fa26',    code: 'AGRS 28',    title: 'Greek and Roman Myths',                             subject: 'Classics' },
@@ -154,6 +159,9 @@ const FALLBACK_CLASSES = {
     { id: 'uc-berkeley:hist7a:fa26',   code: 'HISTORY 7A', title: 'The United States from Settlement to Civil War', subject: 'History' },
     { id: 'uc-berkeley:phil25a:fa26',  code: 'PHILOS 25A', title: 'Ancient Philosophy',                                subject: 'Philosophy' },
     { id: 'uc-berkeley:eps7:fa26',     code: 'EPS 7',      title: 'Introduction to Climate Change',                    subject: 'Earth & Planetary Science' },
+    { id: 'uc-berkeley:espm40:fa26',   code: 'ESPM 40',    title: 'Insects and Human Society',                         subject: 'Environmental Science' },
+    { id: 'uc-berkeley:gws14:fa26',    code: 'GWS 14',     title: 'Gender, Sexuality, and Race in Global Political Issues', subject: 'Gender and Women\'s Studies' },
+    { id: 'uc-berkeley:slavic50:fa26', code: 'SLAVIC 50',  title: 'Introduction to Russian/East European/Eurasian Cultures', subject: 'Slavic Languages and Literatures' },
   ]),
   'high-school-ap': [
     { id: 'hs-ap:ap_calc_ab:ap26',  code: 'AP Calc AB',      title: 'AP Calculus AB',                        subject: 'Mathematics' },
@@ -329,6 +337,19 @@ class ClassService {
       // DeckService may be unavailable during module init.
     }
 
+    return null;
+  }
+
+  /** Course code for a content category slug, e.g. slavic50 → SLAVIC 50. */
+  static codeForCategory(categoryId) {
+    if (!categoryId) return null;
+    const classIds = Object.keys(CLASS_TO_CATEGORY).filter((id) => CLASS_TO_CATEGORY[id] === categoryId);
+    if (!classIds.length) return null;
+    const catalog = Object.values(FALLBACK_CLASSES).flat();
+    for (const classId of classIds) {
+      const row = catalog.find((c) => c.id === classId);
+      if (row?.code) return row.code;
+    }
     return null;
   }
 
