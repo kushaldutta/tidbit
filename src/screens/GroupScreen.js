@@ -33,11 +33,12 @@ import { ClassService } from '../services/ClassService';
 import { BuddyService } from '../services/BuddyService';
 import { GroupChallengeService } from '../services/GroupChallengeService';
 import { InsightsService } from '../services/InsightsService';
+import { CategoryProgressService } from '../services/CategoryProgressService';
 import SectionPickerModal from '../components/SectionPickerModal';
 import ExamDateModal from '../components/ExamDateModal';
 import { useTheme } from '../context/ThemeContext';
 import Icon from '../components/Icon';
-import { iconSize } from '../theme/tokens';
+import { iconSize, spacing, radius } from '../theme/tokens';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -254,6 +255,9 @@ export default function GroupScreen({ route, navigation }) {
   const [sectionPickerOpen, setSectionPickerOpen] = useState(false);
   const [examInfo, setExamInfo] = useState(null);
   const [examModalOpen, setExamModalOpen] = useState(false);
+  const [presetDeck, setPresetDeck] = useState(null);
+  const [presetSections, setPresetSections] = useState([]);
+  const [classProgress, setClassProgress] = useState(null);
   const inputRef = useRef(null);
 
   const sortedDecks = useMemo(
@@ -267,7 +271,7 @@ export default function GroupScreen({ route, navigation }) {
     if (isRefresh) setRefreshing(true);
     else if (!silent) setLoading(true);
     try {
-      const [cm, dk, ps, liveUsersData, blockedIds, buddies, challenge, section, pendingBuddies] = await Promise.all([
+      const [cm, dk, ps, liveUsersData, blockedIds, buddies, challenge, section, pendingBuddies, presets] = await Promise.all([
         GroupService.getClassmates(classId),
         GroupService.getGroupDecks(groupId),
         FeedService.getGroupPosts(groupId),
@@ -288,11 +292,25 @@ export default function GroupScreen({ route, navigation }) {
       setActiveChallenge(challenge);
       setMySection(section);
       setPendingBuddyReqs((pendingBuddies || []).filter((r) => String(r.classId) === String(classId)));
+      const matchedPreset = DeckService.presetDecksForClassIds(presets, [classId])[0] || null;
+      setPresetDeck(matchedPreset);
+      if (matchedPreset?.id) {
+        DeckService.listSectionsWithCounts(matchedPreset.id)
+          .then(setPresetSections)
+          .catch(() => setPresetSections([]));
+      } else {
+        setPresetSections([]);
+      }
       const slug = ClassService.getCategoryForClass(classId);
       if (slug) {
         InsightsService.getExamDates().then((dates) => {
           setExamInfo(dates[slug] || null);
         }).catch(() => {});
+        CategoryProgressService.getCategoryProgress(slug)
+          .then(setClassProgress)
+          .catch(() => setClassProgress(null));
+      } else {
+        setClassProgress(null);
       }
       if (challenge) {
         const progress = await GroupChallengeService.getChallengeProgress(challenge.id);
@@ -445,6 +463,14 @@ export default function GroupScreen({ route, navigation }) {
     });
   };
 
+  const handleStudyPreset = () => {
+    if (!presetDeck?.id) return;
+    navigation.navigate('LearnModePicker', {
+      deckId: presetDeck.id,
+      deckTitle: presetDeck.title || code,
+    });
+  };
+
   const handleSaveDeck = async (deck) => {
     setSavingDeckId(deck.id);
     try {
@@ -575,10 +601,169 @@ export default function GroupScreen({ route, navigation }) {
     };
   })();
 
+  const examDaysLeft = examInfo?.date
+    ? Math.ceil((new Date(`${examInfo.date}T12:00:00`) - new Date()) / (1000 * 60 * 60 * 24))
+    : null;
+
   // Header rendered inside FlatList so it scrolls with posts
   const ListHeader = (
     <View>
-      {/* Classmates */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Exam prep</Text>
+        <TouchableOpacity
+          style={styles.examPrepRow}
+          onPress={() => setExamModalOpen(true)}
+          activeOpacity={0.8}
+        >
+          <Icon name="exam" size={iconSize.lg} color={theme.primary} style={styles.classActionIcon} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.classActionTitle}>
+              {examInfo?.date
+                ? `${examInfo.label || 'Exam'} · ${new Date(`${examInfo.date}T12:00:00`).toLocaleDateString()}`
+                : 'Set exam date'}
+            </Text>
+            <Text style={styles.classActionSub}>
+              {examInfo?.date
+                ? examDaysLeft < 0
+                  ? 'Passed — set your next exam'
+                  : examDaysLeft === 0
+                    ? 'Today'
+                    : `${examDaysLeft} day${examDaysLeft === 1 ? '' : 's'} left`
+                : 'Personal midterm or final countdown'}
+            </Text>
+          </View>
+          <Icon name="chevron" size={iconSize.md} color={theme.textMuted} />
+        </TouchableOpacity>
+        {classProgress ? (
+          <View style={styles.progressRow}>
+            <Text style={styles.progressLabel}>
+              {classProgress.mastered || 0} mastered · {classProgress.due || 0} due
+            </Text>
+            <Text style={styles.progressValue}>{classProgress.masteryPercent || 0}%</Text>
+          </View>
+        ) : null}
+        {presetDeck ? (
+          <TouchableOpacity
+            style={styles.studyOfficialBtn}
+            onPress={handleStudyPreset}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.studyOfficialBtnText}>Study official deck</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Official deck</Text>
+        {presetDeck ? (
+          <>
+            <Text style={styles.officialTitle}>{presetDeck.title || code}</Text>
+            <Text style={styles.officialMeta}>
+              {presetDeck.card_count || 0} cards
+              {presetSections.length > 0 ? ` · ${presetSections.length} sections` : ''}
+            </Text>
+            {presetSections.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.sectionChipRow}
+              >
+                {presetSections.map((sectionItem) => (
+                  <TouchableOpacity
+                    key={sectionItem.id}
+                    style={styles.sectionChip}
+                    onPress={handleStudyPreset}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.sectionChipTitle} numberOfLines={1}>{sectionItem.title}</Text>
+                    <Text style={styles.sectionChipMeta}>{sectionItem.cardCount} cards</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : null}
+          </>
+        ) : (
+          <View style={styles.emptyBox}>
+            <Icon name="decks" size={iconSize.xl} color={theme.textMuted} style={styles.emptyIcon} />
+            <Text style={styles.emptyText}>No official deck yet</Text>
+            <Text style={styles.emptySubtext}>
+              Share a deck with the class, or create one from My Decks.
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Class library</Text>
+          {hasMoreDecks ? (
+            <TouchableOpacity onPress={openAllDecks} activeOpacity={0.7}>
+              <Text style={styles.viewAllLink}>View all</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        {sortedDecks.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Icon name="decks" size={iconSize.xl} color={theme.textMuted} style={styles.emptyIcon} />
+            <Text style={styles.emptyText}>No classmate decks yet</Text>
+            <Text style={styles.emptySubtext}>
+              Share a deck you made. The library gets more useful as people join.
+            </Text>
+          </View>
+        ) : (
+          <>
+            {topDecks.map((d) => (
+              <SharedDeckRow
+                key={d.id}
+                deck={d}
+                myUserId={myUserId}
+                isModerator={isModerator}
+                onVote={handleVote}
+                onStudy={handleStudyDeck}
+                onReport={openReportDeck}
+                onModRemove={openModDeck}
+                onSave={handleSaveDeck}
+                voting={votingDeckId}
+                saving={savingDeckId}
+              />
+            ))}
+            {hasMoreDecks && (
+              <TouchableOpacity
+                style={styles.showMoreDecksBtn}
+                onPress={openAllDecks}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.showMoreDecksText}>
+                  Show all {sortedDecks.length} decks
+                </Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
+      </View>
+
+      {ClassService.hasTidbitContent(classId) && (() => {
+        const categorySlug = ClassService.getCategoryForClass(classId);
+        if (!categorySlug) return null;
+        return (
+          <TouchableOpacity
+            style={styles.challengeCard}
+            onPress={() => navigation.navigate('DailyChallenge', {
+              categorySlug,
+              categoryName: title || code,
+            })}
+            activeOpacity={0.85}
+          >
+            <Icon name="dailyChallenge" size={iconSize.xl} color={theme.primary} style={styles.challengeIcon} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.challengeTitle}>Daily Challenge</Text>
+              <Text style={styles.challengeSub}>10 questions · same for everyone today</Text>
+            </View>
+            <Text style={styles.challengeChevron}>›</Text>
+          </TouchableOpacity>
+        );
+      })()}
+
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>
@@ -593,9 +778,9 @@ export default function GroupScreen({ route, navigation }) {
         {classmates.length === 0 ? (
           <View style={styles.emptyBox}>
             <Icon name="members" size={iconSize.xl} color={theme.textMuted} style={styles.emptyIcon} />
-            <Text style={styles.emptyText}>You're the first one here!</Text>
+            <Text style={styles.emptyText}>You're the first one here</Text>
             <Text style={styles.emptySubtext}>
-              Share the app with your classmates to see them appear.
+              The official deck is ready to study. Classmate decks will show up here.
             </Text>
           </View>
         ) : (
@@ -628,32 +813,12 @@ export default function GroupScreen({ route, navigation }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.classActionTitle}>{mySection ? mySection.name : 'Join a section'}</Text>
           <Text style={styles.classActionSub}>
-            {mySection ? 'Your discussion section' : 'e.g. CS 61A Section 103'}
+            {mySection ? 'Your discussion section' : 'Optional discussion section'}
           </Text>
         </View>
         <Text style={styles.challengeChevron}>›</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.classActionRow}
-        onPress={() => setExamModalOpen(true)}
-        activeOpacity={0.8}
-      >
-        <Icon name="exam" size={iconSize.lg} color={theme.primary} style={styles.classActionIcon} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.classActionTitle}>
-            {examInfo?.date
-              ? `${examInfo.label || 'Exam'} · ${new Date(`${examInfo.date}T12:00:00`).toLocaleDateString()}`
-              : 'Set exam date'}
-          </Text>
-          <Text style={styles.classActionSub}>
-            {examInfo?.date ? 'Countdown on Home and Insights' : 'Midterm or final — your forecast counts down'}
-          </Text>
-        </View>
-        <Text style={styles.challengeChevron}>›</Text>
-      </TouchableOpacity>
-
-      {/* Studying Now — realtime presence with avatars */}
       {liveUsers.length > 0 && (
         <View style={styles.studyingNowBar}>
           <View style={styles.livePulse} />
@@ -674,7 +839,6 @@ export default function GroupScreen({ route, navigation }) {
         </View>
       )}
 
-      {/* Incoming buddy requests */}
       {pendingBuddyReqs.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Buddy requests</Text>
@@ -696,7 +860,6 @@ export default function GroupScreen({ route, navigation }) {
         </View>
       )}
 
-      {/* Study Buddies */}
       {myBuddies.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
@@ -733,30 +896,6 @@ export default function GroupScreen({ route, navigation }) {
         </View>
       )}
 
-      {/* Daily Challenge */}
-      {ClassService.hasTidbitContent(classId) && (() => {
-        const categorySlug = ClassService.getCategoryForClass(classId);
-        if (!categorySlug) return null;
-        return (
-          <TouchableOpacity
-            style={styles.challengeCard}
-            onPress={() => navigation.navigate('DailyChallenge', {
-              categorySlug,
-              categoryName: title || code,
-            })}
-            activeOpacity={0.85}
-          >
-            <Icon name="dailyChallenge" size={iconSize.xl} color={theme.primary} style={styles.challengeIcon} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.challengeTitle}>Daily Challenge</Text>
-              <Text style={styles.challengeSub}>10 questions · same for everyone today</Text>
-            </View>
-            <Text style={styles.challengeChevron}>›</Text>
-          </TouchableOpacity>
-        );
-      })()}
-
-      {/* Group Challenge */}
       {activeChallenge && (
         <TouchableOpacity
           style={styles.groupChallengeCard}
@@ -802,50 +941,6 @@ export default function GroupScreen({ route, navigation }) {
         </TouchableOpacity>
       )}
 
-      {/* Shared Decks */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Shared Decks</Text>
-        {sortedDecks.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Icon name="decks" size={iconSize.xl} color={theme.textMuted} style={styles.emptyIcon} />
-            <Text style={styles.emptyText}>No shared decks yet</Text>
-            <Text style={styles.emptySubtext}>
-              Open a deck you created and share it with this group.
-            </Text>
-          </View>
-        ) : (
-          <>
-            {topDecks.map((d) => (
-              <SharedDeckRow
-                key={d.id}
-                deck={d}
-                myUserId={myUserId}
-                isModerator={isModerator}
-                onVote={handleVote}
-                onStudy={handleStudyDeck}
-                onReport={openReportDeck}
-                onModRemove={openModDeck}
-                onSave={handleSaveDeck}
-                voting={votingDeckId}
-                saving={savingDeckId}
-              />
-            ))}
-            {hasMoreDecks && (
-              <TouchableOpacity
-                style={styles.showMoreDecksBtn}
-                onPress={openAllDecks}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.showMoreDecksText}>
-                  Show all {sortedDecks.length} decks
-                </Text>
-              </TouchableOpacity>
-            )}
-          </>
-        )}
-      </View>
-
-      {/* Activity section header */}
       <View style={[styles.section, styles.sectionHeaderOnly]}>
         <Text style={styles.sectionTitle}>Group Chat</Text>
         <Text style={styles.sectionSubtitle}>
@@ -1078,6 +1173,40 @@ const makeStyles = (theme) => StyleSheet.create({
     color: theme.primary,
   },
   sectionSubtitle: { fontSize: 12, color: theme.textSecondary, marginBottom: 4 },
+  examPrepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.sm,
+  },
+  progressRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  progressLabel: { fontSize: 13, color: theme.textSecondary },
+  progressValue: { fontSize: 13, fontWeight: '700', color: theme.primary },
+  studyOfficialBtn: {
+    marginTop: spacing.md,
+    backgroundColor: theme.primary,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  studyOfficialBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  officialTitle: { fontSize: 17, fontWeight: '700', color: theme.text, marginTop: spacing.sm },
+  officialMeta: { fontSize: 13, color: theme.textSecondary, marginTop: 2 },
+  sectionChipRow: { gap: spacing.sm, paddingTop: spacing.md },
+  sectionChip: {
+    backgroundColor: theme.background,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    minWidth: 120,
+    maxWidth: 180,
+  },
+  sectionChipTitle: { fontSize: 13, fontWeight: '600', color: theme.text },
+  sectionChipMeta: { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
 
   // ── classmates ─────────────────────────────────────────────────────────
   classmateRow: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
